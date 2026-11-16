@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jongué Shop Gestion</title>
+<meta name="theme-color" content="#6b1238">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, warm and clear
+   IDEA the shop's own order book: a bordeaux ledger with gold tabs, kept in the pocket
+   PICTURE the day's profit drawn large as a gold gauge filling toward 50 000 F
+   COLOUR white ground, bordeaux #6b1238 dominant, gold #e0a526 accent, green for delivered, red for missed
+   TYPE Fraunces 700 for figures and titles, Manrope for everything else
+   LAYOUT one column app, sticky header, bottom tab bar; at 720px+ two-column panels */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#170a10);--ink:light-dark(#1d1116,#f6ecef);--mut:light-dark(#6d5a61,#b9a3ab);--pri:light-dark(#6b1238,#e47aa3);--pri2:light-dark(#8e1d4c,#c9577f);--on:#fff;--gold:#e0a526;--card:light-dark(#faf3f5,#22121a);--line:light-dark(#ecdde3,#3a2430);--ok:light-dark(#1d7a46,#5fd296);--ko:light-dark(#b42318,#ff8a80);--blue:light-dark(#1f5fa8,#86b6f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Fraunces,Georgia,serif;letter-spacing:-.02em;line-height:1.1}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:var(--on);padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{margin:0;font-size:22px}
+#sync{font-size:13px;opacity:.85;white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;border:0;color:var(--mut);font:600 13px Manrope,sans-serif;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav button svg{width:22px;height:22px}
+nav button[aria-current=true]{color:var(--pri)}
+nav button[aria-current=true] svg{stroke:var(--gold)}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:720px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.hero{background:var(--pri);color:var(--on);border-radius:18px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:14px}
+.hero .big{font-size:clamp(34px,9vw,52px);margin:2px 0 4px;white-space:nowrap}
+.hero p{margin:0;opacity:.9;font-size:14px}
+.gauge{width:clamp(110px,30vw,150px);aspect-ratio:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font:700 24px Fraunces,serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+h2{font-size:28px;margin:6px 0 12px}
+h3{font-size:19px;margin:0 0 10px}
+.muted{color:var(--mut);font-size:14px}
+.btn{background:var(--pri);color:var(--on);border:0;border-radius:12px;font:700 16px Manrope,sans-serif;min-height:46px;padding:0 18px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--pri);border:1.5px solid var(--pri)}
+.btn.sm{min-height:38px;font-size:14px;padding:0 12px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.seg button{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;min-height:38px;padding:0 14px;font:600 14px Manrope,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check:last-child{border-bottom:0}
+.check input{width:24px;height:24px;flex:none;accent-color:var(--pri);margin-top:1px}
+.check.done span{color:var(--mut);text-decoration:line-through}
+details{border-top:1px solid var(--line);padding:6px 0}
+details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details summary small{font-weight:600;color:var(--mut);white-space:nowrap}
+ol.steps{padding-left:22px;margin:6px 0}
+ol.steps li{margin:6px 0}
+.order{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.order .t{font-weight:800}
+.order .p{font:700 18px Fraunces,serif;text-align:right;white-space:nowrap}
+.order .meta{font-size:13px;color:var(--mut)}
+.order .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.s-Confirmée{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
+.s-Livrée{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.s-Ratée{background:color-mix(in srgb,var(--ko) 18%,transparent);color:var(--ko)}
+.s-Annulée{background:color-mix(in srgb,var(--mut) 20%,transparent);color:var(--mut)}
+label.f{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:46px;padding:10px 12px}
+textarea{min-height:80px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.fgrid .full{grid-column:1/-1}
+.empty{text-align:center;padding:26px 12px;color:var(--mut)}
+.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;margin:6px 0 8px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end}
+.res{background:var(--pri);color:var(--on);border-radius:14px;padding:14px}
+.res .big{font-size:clamp(30px,8vw,42px);white-space:nowrap}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);max-height:90vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(20,5,12,.55)}
+.dlg{padding:18px;overflow:auto;max-height:90vh}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.on{opacity:1}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:90px;margin-top:8px}
+.days i{display:block;background:var(--gold);border-radius:4px 4px 0 0;min-height:3px}
+.days i.z{background:var(--line)}
+@media(prefers-reduced-motion:reduce){.bar i,#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Jongué Shop</h1><div class="row"><button class="btn sm" id="install" hidden style="background:var(--gold);color:#1d1116">Installer</button><span id="sync">Chargement…</span></div></header>
+<main>
+<section id="v-accueil">
+  <div class="hero">
+    <div><p>Bénéfice aujourd'hui</p><div class="big" id="kToday">0 F</div><p id="kGoal">Objectif : 50 000 F</p></div>
+    <svg class="gauge" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="14"/><circle id="gArc" cx="60" cy="60" r="50" fill="none" stroke="#e0a526" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 400" transform="rotate(-90 60 60)"/><text id="gPct" x="60" y="68" text-anchor="middle" fill="#fff" font-family="Fraunces,serif" font-size="24" font-weight="700">0%</text></svg>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b id="kWeek">0 F</b><span>7 derniers jours</span></div>
+    <div class="kpi"><b id="kMonth">0 F</b><span>Ce mois</span></div>
+    <div class="kpi"><b id="kCount">0</b><span>Livrées ce mois</span></div>
+    <div class="kpi"><b id="kFail">0%</b><span>Livraisons ratées</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Bénéfice des 14 derniers jours</h3><div class="days" id="days"></div><p class="muted" id="daysNote"></p></div>
+    <div class="card"><h3>Ton lancement</h3><div class="bar"><i id="pBar" style="width:0"></i></div><p class="muted" id="pTxt"></p><button class="btn sm" data-go="tuto">Continuer le tutoriel</button></div>
+  </div>
+  <div class="card"><h3>À faire maintenant</h3><div id="todo"></div></div>
+</section>
+
+<section id="v-tuto" hidden>
+  <h2>Tutoriel pas à pas</h2>
+  <div class="card"><div class="bar"><i id="pBar2" style="width:0"></i></div><p class="muted" id="pTxt2"></p></div>
+  <div class="card" id="plan"></div>
+  <div class="card"><h3>Traiter une commande en 10 étapes</h3><ol class="steps" id="proc"></ol></div>
+  <div class="card"><h3>Ta routine de chaque jour</h3><ol class="steps" id="routine"></ol></div>
+  <div class="card"><h3>Règles qui te protègent</h3><ol class="steps" id="rules"></ol></div>
+</section>
+
+<section id="v-cmd" hidden>
+  <div class="row" style="justify-content:space-between"><h2>Commandes</h2><button class="btn" id="addOrder">+ Nouvelle</button></div>
+  <input id="q" type="search" placeholder="Chercher une cliente, un article, un quartier" aria-label="Chercher">
+  <div class="seg" id="fStat" style="margin-top:10px"></div>
+  <div id="orders"></div>
+</section>
+
+<section id="v-carnet" hidden>
+  <h2>Carnet</h2>
+  <div class="seg" id="fBook"></div>
+  <div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn" id="addContact">+ Ajouter</button></div>
+  <div id="book"></div>
+</section>
+
+<section id="v-outils" hidden>
+  <h2>Outils</h2>
+  <div class="card">
+    <h3>Calculer un prix de vente</h3>
+    <div class="calc">
+      <div><label class="f" for="cBuy">Prix du fournisseur (F)</label><input id="cBuy" type="number" inputmode="numeric" value="7000"></div>
+      <div class="res"><div style="font-size:14px;opacity:.9">Prix conseillé</div><div class="big" id="cSell">9 500 F</div><div style="font-size:14px;opacity:.9" id="cNet"></div></div>
+    </div>
+    <p class="muted">Marge : +2 500 F sous 10 000 F, sinon +25 %, arrondi aux 500 F. Bénéfice net = marge − 1 % Wave − 450 F (livraisons ratées et pub).</p>
+  </div>
+  <div class="card"><h3>Messages prêts à copier</h3><div id="msgs"></div></div>
+  <div class="card"><h3>Réglages</h3>
+    <label class="f" for="goal">Objectif de bénéfice par jour (F)</label><input id="goal" type="number" inputmode="numeric">
+    <div class="row" style="margin-top:12px"><button class="btn alt sm" id="export">Copier mes commandes (CSV)</button></div>
+    <h3 style="margin-top:18px">Sauvegarde</h3>
+    <p class="muted">Tes données restent sur ce téléphone. Fais une sauvegarde chaque semaine et garde le fichier (WhatsApp à toi-même, Google Drive…).</p>
+    <div class="row"><button class="btn sm" id="backup">Sauvegarder (fichier)</button><label class="btn alt sm" for="restore" style="display:inline-flex;align-items:center">Restaurer</label><input id="restore" type="file" accept=".json,application/json" hidden></div>
+    <p class="muted" id="where"></p>
+  </div>
+</section>
+</main>
+
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><form class="dlg" id="form" method="dialog"></form></dialog>
+
+<script>
+{
+const ICONS={accueil:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',tuto:'<path d="M4 5h11a4 4 0 0 1 4 4v11H8a4 4 0 0 1-4-4z"/><path d="M8 9h7M8 13h7"/>',cmd:'<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',carnet:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3 6"/>',outils:'<path d="M4 20l7-7"/><path d="M14 4a5 5 0 0 0 6 6l-4 4-6-6z"/>'};
+const TABS=[['accueil','Accueil'],['tuto','Tutoriel'],['cmd','Commandes'],['carnet','Carnet'],['outils','Outils']];
+const PLAN=[
+['Jour 1 – Installer la boutique',['Vérifier que « Jongué Shop » est libre sur TikTok, Facebook et Instagram','Prendre une puce séparée pour le numéro de la boutique (ou un numéro existant)','Installer WhatsApp Business avec ce numéro','Créer le logo sur Canva (nom simple, fond uni bordeaux ou doré)','Remplir le profil : logo, description, horaires 8 h – 22 h, « Dakar »','Activer le message d\'accueil et le message d\'absence (onglet Outils)','Enregistrer les réponses rapides /prix /commande /confirme /localisation /avance /merci','Créer le compte TikTok et la page Facebook au même nom','Vérifier que ton compte Wave reçoit bien les paiements']],
+['Jour 2 – Trouver les fournisseurs',['Lister 10 vendeurs de sacs, chaussures ou bijoux (Sandaga, HLM, Colobane, ou « grossiste sac Dakar » sur TikTok/Facebook)','Leur envoyer le message fournisseur (onglet Outils)','Pour chaque réponse : noter prix revendeur, échange accepté, paiement par le livreur','Garder les 2 ou 3 meilleurs et les ajouter dans Carnet > Fournisseurs','Leur demander photos, vidéos, et un message quand un article est épuisé']],
+['Jour 3 – Livreur et catalogue',['Trouver 2 livreurs moto (entourage, groupes Facebook « livreur Dakar »)','Leur envoyer l\'accord livreur et fixer les tarifs par zone','Choisir qui avance l\'argent de l\'article (voir les 10 étapes)','Ajouter les livreurs dans Carnet > Livreurs','Choisir 30 articles et calculer chaque prix (onglet Outils)','Mettre les 30 articles dans le catalogue WhatsApp Business','Préparer 15 visuels Canva avec le prix en gros']],
+['Jour 4 – Lancement',['Ajouter le plus de contacts possible : seuls tes contacts voient tes statuts','Envoyer le message de lancement à tes contacts','Publier 6 statuts WhatsApp (8 h, 13 h, 20 h)','Publier ta première vidéo TikTok (« le déballage »)','Publier dans 5 groupes Facebook de vente à Dakar et sur Marketplace','Répondre à chaque message en moins de 5 minutes']],
+['Jours 5 à 7 – Premières ventes',['Enregistrer chaque commande dans l\'onglet Commandes','Mettre le statut à jour après chaque livraison','Publier chaque jour : 6 statuts, 1 à 2 vidéos TikTok, 2 posts Facebook','Demander un avis aux premières clientes et le publier (avec leur accord)','Jour 7 : regarder l\'Accueil, garder les articles qui marchent, remplacer les autres']]];
+const PROC=['La cliente écrit : réponds en moins de 5 minutes (réponse /prix).','Vérifie la disponibilité chez le fournisseur.','Confirme l\'article, la taille, le total avec livraison, l\'adresse avec un repère et l\'heure.','Demande sa localisation WhatsApp.','Banlieue lointaine ou plus de 20 000 F : attends l\'avance Wave et vérifie-la dans ton appli, jamais sur une capture.','Enregistre la commande ici, statut « Confirmée », et envoie la course au livreur (bouton Copier la course).','Le livreur récupère l\'article et paie le fournisseur s\'il avance l\'argent.','Le livreur livre, la cliente vérifie et paie.','Le soir, le livreur t\'envoie ta part par Wave : passe la commande en « Livrée ».','Le lendemain, envoie le message /merci pour demander un avis.'];
+const ROUT=['8 h : nouveautés des fournisseurs, 2 statuts.','13 h : 2 statuts, 1 vidéo TikTok, posts Facebook, traiter les commandes.','20 h : 2 statuts (l\'heure où l\'on regarde le plus), répondre aux messages.','22 h : vérifier livraisons et paiements Wave, mettre les statuts à jour ici.','Dimanche : bilan sur l\'Accueil, retirer les articles qui ne partent pas.'];
+const RULES=['Pas de faux sacs de marque ni de crèmes éclaircissantes : c\'est illégal et dangereux.','Toujours vérifier la disponibilité avant de confirmer une commande.','Un paiement se vérifie dans ton appli Wave, jamais sur une capture d\'écran.','Livreur : accord écrit, copie de pièce d\'identité, versement chaque soir.','Mois 2 : ajoute les mèches naturelles. Mois 2 à 3 : demande ton NINEA sur e-ninea.ansd.sn.','Garde 50 % du bénéfice et réinvestis 50 % (pub, petit stock) les 3 premiers mois.'];
+const MSGS=[
+['Message d\'accueil (WhatsApp Business)','Bienvenue chez Jongué Shop 👋 Envoyez-nous la photo de l\'article qui vous plaît et on vous répond tout de suite. Livraison aujourd\'hui pour toute commande avant 14 h !'],
+['Message d\'absence','Merci pour votre message 🙏 La boutique est fermée pour le moment (8 h – 22 h). On vous répond dès l\'ouverture, votre article reste réservé.'],
+['/prix','Bonjour 👋 Cet article est à [prix] F. Livraison à [quartier] : [prix livraison] F. Paiement à la livraison. Vous le voulez dans quelle couleur / pointure ?'],
+['/commande','Parfait ! Pour valider, envoyez-moi : votre nom, votre numéro, votre adresse avec un repère, et l\'heure qui vous arrange 😊'],
+['/confirme','Commande confirmée ✅ [article] – Total : [montant] F livraison incluse. Livraison à [adresse] vers [heure]. Merci pour votre confiance !'],
+['/localisation','Pouvez-vous m\'envoyer votre localisation WhatsApp ? Ça aide le livreur à vous trouver plus vite 📍'],
+['/avance','Pour les livraisons à [zone], on demande une avance de [montant] F par Wave au [numéro]. Le reste se paie à la réception.'],
+['/merci','Merci pour votre commande 🙏 L\'article vous plaît ? Votre avis compte beaucoup pour nous. Et -10 % sur votre prochaine commande !'],
+['Message aux fournisseurs','Bonjour, je gère Jongué Shop, une boutique en ligne sur WhatsApp et TikTok. J\'aimerais vendre vos articles et vous envoyer des clientes chaque semaine. Pouvez-vous me faire un prix revendeur, m\'autoriser à utiliser vos photos et vidéos, et me prévenir quand un article est épuisé ? Mon livreur passe récupérer et payer chaque commande. Acceptez-vous l\'échange si la pointure ne va pas ?'],
+['Accord avec le livreur','Accord de travail Jongué Shop\n1. Tarifs : [Dakar centre] F, [banlieue] F, [périphérie] F par course, payés par la cliente.\n2. Pour chaque course, le livreur récupère l\'article chez le fournisseur, [paie / ne paie pas] le fournisseur, livre et encaisse le montant indiqué.\n3. Il envoie la part de Jongué Shop par Wave le jour même, avant 22 h.\n4. Cliente absente ou refus : il prévient tout de suite et rapporte l\'article. La course ratée est payée à moitié prix par Jongué Shop.\n5. Bonus de [1 000] F par semaine dès [20] livraisons.\n6. Il reste poli et ne contacte pas les clientes pour d\'autres affaires.\nNom, numéro, copie de pièce d\'identité : ________'],
+['Message de lancement','Salam 👋 Je lance ma boutique en ligne Jongué Shop : sacs, chaussures et bijoux femme, livrés le jour même à Dakar et payés à la livraison. Regardez mes statuts, et si vous partagez à vos amies, ça m\'aide beaucoup 🙏 Première commande cette semaine : livraison à moitié prix !'],
+['Modèle de publication','✨ [Nom de l\'article] ✨\n💰 [prix] F\n🎨 Couleurs : [couleurs] | Pointures : [pointures]\n🚚 Livraison aujourd\'hui à Dakar – paiement à la livraison\n📲 Commandez sur WhatsApp : [numéro]'],
+['Scripts vidéo TikTok','1. Le déballage : on sort l\'article du sac du livreur, gros plan, texte « [prix] F – livré aujourd\'hui ».\n2. 3 tenues, 1 sac : le même sac avec 3 tenues (bureau, sortie, cérémonie).\n3. Avis cliente : capture du message d\'une cliente (nom caché, avec accord) + photo de l\'article.']];
+const STATS=['Confirmée','Livrée','Ratée','Annulée'];
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n||0).toLocaleString('fr-FR').replace(/ | /g,' ')+' F';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const shift=(iso,k)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+k);return d.toISOString().slice(0,10)};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let S={done:{},orders:[],contacts:[],goal:50000};
+let ref=null,saving=false,again=false,timer=null,view='accueil',fStat='Toutes',fBook='Fournisseur';
+
+const profit=o=>{const a=+o.sell||0,b=+o.buy||0,l=+o.fee||0;if(o.status==='Livrée')return a-b-(o.pay==='Wave'?Math.round(a*.01):0);if(o.status==='Ratée')return -Math.round(l/2);return 0};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copié')}catch(e){toast('Copie impossible : sélectionne le texte')}};
+
+function persist(){clearTimeout(timer);timer=setTimeout(flush,700)}
+async function flush(){
+  try{localStorage.setItem('jongue',JSON.stringify(S))}catch(e){}
+  $('#sync').textContent='Enregistré ✓';
+}
+
+function renderNav(){
+  $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-go="${k}" aria-current="${k===view}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('');
+}
+function go(k){view=k;TABS.forEach(([t])=>{$('#v-'+t).hidden=t!==k});renderNav();scrollTo(0,0);if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
+
+function progress(){const all=PLAN.reduce((n,p)=>n+p[1].length,0);const d=Object.values(S.done).filter(Boolean).length;return [d,all]}
+function renderHome(){
+  const t=today(),wk=shift(t,-6),mo=t.slice(0,7);
+  const sum=f=>S.orders.filter(f).reduce((n,o)=>n+profit(o),0);
+  const pt=sum(o=>o.date===t),g=+S.goal||50000,pct=Math.max(0,Math.min(1,pt/g));
+  $('#kToday').textContent=fmt(pt);$('#kGoal').textContent='Objectif : '+fmt(g);
+  $('#gArc').setAttribute('stroke-dasharray',(pct*314.16).toFixed(1)+' 400');$('#gPct').textContent=Math.round(pct*100)+'%';
+  $('#kWeek').textContent=fmt(sum(o=>o.date>=wk&&o.date<=t));$('#kMonth').textContent=fmt(sum(o=>(o.date||'').startsWith(mo)));
+  $('#kCount').textContent=S.orders.filter(o=>o.status==='Livrée'&&(o.date||'').startsWith(mo)).length;
+  const L=S.orders.filter(o=>o.status==='Livrée').length,R=S.orders.filter(o=>o.status==='Ratée').length;
+  $('#kFail').textContent=(L+R?Math.round(R/(L+R)*100):0)+'%';
+  const ds=[...Array(14)].map((_,i)=>shift(t,i-13)),vals=ds.map(d=>sum(o=>o.date===d)),mx=Math.max(g/4,...vals);
+  $('#days').innerHTML=vals.map((v,i)=>`<i class="${v>0?'':'z'}" style="height:${Math.max(3,v/mx*100)}%" title="${ds[i]} : ${fmt(v)}"></i>`).join('');
+  const best=Math.max(...vals);$('#daysNote').textContent=best>0?'Meilleur jour : '+fmt(best):'Les barres se remplissent dès ta première commande livrée.';
+  const [d,a]=progress(),w=Math.round(d/a*100)+'%';
+  [$('#pBar'),$('#pBar2')].forEach(b=>b.style.width=w);
+  const txt=d+' tâches sur '+a+' faites';$('#pTxt').textContent=txt;$('#pTxt2').textContent=txt+(d===a?' : boutique lancée !':'');
+  const next=[];PLAN.forEach((p,i)=>p[1].forEach((x,j)=>{if(!S.done[i+'-'+j]&&next.length<3)next.push([i+'-'+j,x])}));
+  const pend=S.orders.filter(o=>o.status==='Confirmée').length;
+  $('#todo').innerHTML=(pend?`<p><b>${pend} commande${pend>1?'s':''} confirmée${pend>1?'s':''}</b> à suivre jusqu'à la livraison. <button class="btn sm alt" data-go="cmd">Voir</button></p>`:'')+(next.length?next.map(([k,x])=>`<label class="check"><input type="checkbox" data-k="${k}"><span>${esc(x)}</span></label>`).join(''):'<p class="muted">Tutoriel terminé. Concentre-toi sur la routine et les commandes.</p>');
+}
+function renderTuto(){
+  $('#plan').innerHTML=PLAN.map((p,i)=>{const n=p[1].filter((_,j)=>S.done[i+'-'+j]).length;return `<details ${n<p[1].length&&(i===0||PLAN[i-1][1].every((_,j)=>S.done[(i-1)+'-'+j]))?'open':''}><summary>${esc(p[0])}<small>${n}/${p[1].length}</small></summary>${p[1].map((x,j)=>{const k=i+'-'+j;return `<label class="check ${S.done[k]?'done':''}"><input type="checkbox" data-k="${k}" ${S.done[k]?'checked':''}><span>${esc(x)}</span></label>`}).join('')}</details>`}).join('');
+  $('#proc').innerHTML=PROC.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('#routine').innerHTML=ROUT.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('#rules').innerHTML=RULES.map(x=>`<li>${esc(x)}</li>`).join('');
+}
+function renderOrders(){
+  $('#fStat').innerHTML=['Toutes',...STATS].map(s=>`<button data-fs="${s}" aria-pressed="${s===fStat}">${s} (${s==='Toutes'?S.orders.length:S.orders.filter(o=>o.status===s).length})</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  const list=S.orders.filter(o=>(fStat==='Toutes'||o.status===fStat)&&(!q||[o.client,o.item,o.area,o.phone].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id.localeCompare(a.id));
+  $('#orders').innerHTML=list.length?list.map(o=>{const p=profit(o);return `<div class="order"><div><div class="t">${esc(o.item||'Article')}</div><div class="meta">${esc(o.client||'Cliente')} · ${esc(o.area||'')} · ${esc((o.date||'').split('-').reverse().join('/'))}</div></div><div class="p" style="color:${p<0?'var(--ko)':'inherit'}">${o.status==='Livrée'||o.status==='Ratée'?fmt(p):fmt((+o.sell||0)-(+o.buy||0))}</div><div class="meta"><span class="pill s-${o.status}">${o.status}</span> ${o.pay?' · '+esc(o.pay):''}${o.driver?' · '+esc(o.driver):''}</div><div class="acts">${o.status==='Confirmée'?`<button class="btn sm" data-st="Livrée" data-id="${o.id}">Livrée</button><button class="btn sm alt" data-st="Ratée" data-id="${o.id}">Ratée</button>`:''}<button class="btn sm alt" data-course="${o.id}">Copier la course</button><button class="btn sm alt" data-edit="${o.id}">Modifier</button></div></div>`}).join(''):`<div class="empty">${S.orders.length?'Aucune commande ne correspond.':'Aucune commande pour l\'instant.<br>Appuie sur « + Nouvelle » dès ta première vente.'}</div>`;
+}
+function renderBook(){
+  const kinds=['Fournisseur','Livreur','Cliente'];
+  $('#fBook').innerHTML=kinds.map(k=>`<button data-fb="${k}" aria-pressed="${k===fBook}">${k}s (${S.contacts.filter(c=>c.kind===k).length})</button>`).join('');
+  const list=S.contacts.filter(c=>c.kind===fBook).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const buys=n=>S.orders.filter(o=>(o.client||'').toLowerCase()===(n||'').toLowerCase()&&o.status==='Livrée').length;
+  $('#book').innerHTML=list.length?list.map(c=>`<div class="order"><div><div class="t">${esc(c.name)}</div><div class="meta">${esc(c.phone||'')} ${c.place?' · '+esc(c.place):''}</div>${c.note?`<div class="meta">${esc(c.note)}</div>`:''}</div><div class="p">${c.kind==='Cliente'?buys(c.name)+' achat'+(buys(c.name)>1?'s':''):(c.rate?'★'.repeat(+c.rate):'')}</div><div class="acts">${c.phone?`<button class="btn sm alt" data-cp="${esc(c.phone)}">Copier le numéro</button>`:''}<button class="btn sm alt" data-cedit="${c.id}">Modifier</button></div></div>`).join(''):`<div class="empty">Aucun ${fBook.toLowerCase()} enregistré.</div>`;
+}
+function renderTools(){
+  $('#msgs').innerHTML=MSGS.map((m,i)=>`<details><summary>${esc(m[0])}<small>Voir</small></summary><div class="msg">${esc(m[1])}</div><button class="btn sm" data-msg="${i}">Copier</button></details>`).join('');
+  $('#goal').value=S.goal;calc();
+}
+function calc(){const b=+$('#cBuy').value||0,m=b<10000?2500:Math.round(b*.25/100)*100,s=Math.ceil((b+m)/500)*500;$('#cSell').textContent=fmt(s);$('#cNet').textContent=b?'Bénéfice net estimé : '+fmt(s-b-Math.round(s*.01)-450):''}
+function renderAll(){renderHome();renderTuto();renderOrders();renderBook();renderTools()}
+
+function orderForm(o){
+  o=o||{id:'',date:today(),status:'Confirmée',pay:'Espèces'};
+  const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  const names=k=>['',...S.contacts.filter(c=>c.kind===k).map(c=>c.name)];
+  $('#form').innerHTML=`<h3>${o.id?'Modifier la commande':'Nouvelle commande'}</h3><div class="fgrid">
+  <div class="full"><label class="f" for="o_item">Article</label><input id="o_item" value="${esc(o.item)}" required></div>
+  <div><label class="f" for="o_buy">Prix fournisseur (F)</label><input id="o_buy" type="number" inputmode="numeric" value="${esc(o.buy)}"></div>
+  <div><label class="f" for="o_sell">Prix de vente (F)</label><input id="o_sell" type="number" inputmode="numeric" value="${esc(o.sell)}"></div>
+  <div><label class="f" for="o_client">Cliente</label><input id="o_client" list="dl_cl" value="${esc(o.client)}"></div>
+  <div><label class="f" for="o_phone">Téléphone</label><input id="o_phone" inputmode="tel" value="${esc(o.phone)}"></div>
+  <div><label class="f" for="o_area">Quartier / repère</label><input id="o_area" value="${esc(o.area)}"></div>
+  <div><label class="f" for="o_fee">Livraison (F, payée par la cliente)</label><input id="o_fee" type="number" inputmode="numeric" value="${esc(o.fee)}"></div>
+  <div><label class="f" for="o_date">Date</label><input id="o_date" type="date" value="${esc(o.date)}"></div>
+  <div><label class="f" for="o_status">Statut</label><select id="o_status">${opt(STATS,o.status)}</select></div>
+  <div><label class="f" for="o_pay">Paiement</label><select id="o_pay">${opt(['Espèces','Wave'],o.pay)}</select></div>
+  <div><label class="f" for="o_driver">Livreur</label><select id="o_driver">${opt(names('Livreur'),o.driver)}</select></div>
+  <div class="full"><label class="f" for="o_sup">Fournisseur</label><select id="o_sup">${opt(names('Fournisseur'),o.sup)}</select></div>
+  </div><datalist id="dl_cl">${S.contacts.filter(c=>c.kind==='Cliente').map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>
+  <div class="row" style="margin-top:16px;justify-content:space-between"><div class="row"><button class="btn" value="save" id="okO">Enregistrer</button><button class="btn alt" value="cancel" formnovalidate>Annuler</button></div>${o.id?'<button class="btn alt sm" value="del" formnovalidate style="color:var(--ko);border-color:var(--ko)">Supprimer</button>':''}</div>`;
+  const d=$('#dlg');d.returnValue='';d.showModal();
+  d.onclose=()=>{const r=d.returnValue;if(r==='del'){S.orders=S.orders.filter(x=>x.id!==o.id);toast('Commande supprimée')}
+    else if(r==='save'){const v=k=>$('#o_'+k).value.trim();const n={id:o.id||uid(),item:v('item'),buy:+v('buy')||0,sell:+v('sell')||0,client:v('client'),phone:v('phone'),area:v('area'),fee:+v('fee')||0,date:v('date')||today(),status:v('status'),pay:v('pay'),driver:v('driver'),sup:v('sup')};
+      const i=S.orders.findIndex(x=>x.id===n.id);if(i>=0)S.orders[i]=n;else S.orders.push(n);
+      if(n.client&&!S.contacts.some(c=>c.kind==='Cliente'&&c.name.toLowerCase()===n.client.toLowerCase()))S.contacts.push({id:uid(),kind:'Cliente',name:n.client,phone:n.phone,place:n.area});
+      toast('Commande enregistrée')}else return;
+    persist();renderAll()};
+}
+function contactForm(c){
+  c=c||{id:'',kind:fBook};
+  $('#form').innerHTML=`<h3>${c.id?'Modifier':'Ajouter'} : ${c.kind.toLowerCase()}</h3>
+  <label class="f" for="c_name">Nom</label><input id="c_name" value="${esc(c.name)}" required>
+  <label class="f" for="c_phone">Téléphone</label><input id="c_phone" inputmode="tel" value="${esc(c.phone)}">
+  <label class="f" for="c_place">${c.kind==='Livreur'?'Zone et tarifs':c.kind==='Fournisseur'?'Marché / adresse':'Quartier'}</label><input id="c_place" value="${esc(c.place)}">
+  ${c.kind!=='Cliente'?`<label class="f" for="c_rate">Note sur 5</label><select id="c_rate">${['','1','2','3','4','5'].map(x=>`<option ${x===String(c.rate||'')?'selected':''}>${x}</option>`).join('')}</select>`:''}
+  <label class="f" for="c_note">Remarques</label><textarea id="c_note">${esc(c.note)}</textarea>
+  <div class="row" style="margin-top:16px;justify-content:space-between"><div class="row"><button class="btn" value="save">Enregistrer</button><button class="btn alt" value="cancel" formnovalidate>Annuler</button></div>${c.id?'<button class="btn alt sm" value="del" formnovalidate style="color:var(--ko);border-color:var(--ko)">Supprimer</button>':''}</div>`;
+  const d=$('#dlg');d.returnValue='';d.showModal();
+  d.onclose=()=>{const r=d.returnValue;if(r==='del')S.contacts=S.contacts.filter(x=>x.id!==c.id);
+    else if(r==='save'){const v=k=>{const e=$('#c_'+k);return e?e.value.trim():''};const n={id:c.id||uid(),kind:c.kind,name:v('name'),phone:v('phone'),place:v('place'),rate:v('rate'),note:v('note')};const i=S.contacts.findIndex(x=>x.id===n.id);if(i>=0)S.contacts[i]=n;else S.contacts.push(n)}else return;
+    persist();renderAll()};
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-k]');if(!t)return;
+  if(t.dataset.go)return go(t.dataset.go);
+  if(t.dataset.fs){fStat=t.dataset.fs;return renderOrders()}
+  if(t.dataset.fb){fBook=t.dataset.fb;return renderBook()}
+  if(t.dataset.st){const o=S.orders.find(x=>x.id===t.dataset.id);if(o){o.status=t.dataset.st;if(t.dataset.st==='Livrée'&&!o.pay)o.pay='Espèces';persist();renderAll();toast('Statut : '+o.status)}return}
+  if(t.dataset.edit)return orderForm(S.orders.find(x=>x.id===t.dataset.edit));
+  if(t.dataset.cedit)return contactForm(S.contacts.find(x=>x.id===t.dataset.cedit));
+  if(t.dataset.cp)return copy(t.dataset.cp);
+  if(t.dataset.msg)return copy(MSGS[+t.dataset.msg][1]);
+  if(t.dataset.course){const o=S.orders.find(x=>x.id===t.dataset.course);const s=S.contacts.find(c=>c.kind==='Fournisseur'&&c.name===o.sup);
+    return copy(`Course 📦 Récupérer : ${o.item} chez ${o.sup||'[fournisseur]'}${s?', '+(s.place||'')+', '+(s.phone||''):''}. Payer : ${fmt(o.buy)}. Livrer : ${o.client||'[cliente]'}, ${o.area||'[adresse]'}, ${o.phone||'[numéro]'}. Encaisser : ${fmt((+o.sell||0)+(+o.fee||0))}. Ma part à envoyer par Wave : ${fmt((+o.sell||0)-(+o.buy||0))}.`)}
+  if(t.id==='addOrder')return orderForm();
+  if(t.id==='addContact')return contactForm();
+  if(t.id==='export'){const h='Date;Article;Prix fournisseur;Prix vente;Statut;Benefice;Paiement;Cliente;Telephone;Quartier;Livraison;Fournisseur;Livreur';
+    return copy([h,...S.orders.map(o=>[o.date,o.item,o.buy,o.sell,o.status,profit(o),o.pay,o.client,o.phone,o.area,o.fee,o.sup,o.driver].map(x=>String(x??'').replace(/;/g,',')).join(';'))].join('\n'))}
+});
+document.addEventListener('change',e=>{
+  const k=e.target.dataset&&e.target.dataset.k;
+  if(k){S.done[k]=e.target.checked;persist();renderHome();renderTuto()}
+  if(e.target.id==='goal'){S.goal=Math.max(1000,+e.target.value||50000);persist();renderHome()}
+});
+$('#q').addEventListener('input',renderOrders);
+$('#cBuy').addEventListener('input',calc);
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==view)go(h)});
+
+try{const l=JSON.parse(localStorage.getItem('jongue')||'null');if(l&&l.orders)S=Object.assign(S,l)}catch(e){}
+const h0=location.hash.slice(1);go(TABS.some(t=>t[0]===h0)?h0:'accueil');renderAll();
+$('#sync').textContent='Enregistré ✓';$('#where').textContent=S.lastBackup?'Dernière sauvegarde : '+S.lastBackup.split('-').reverse().join('/'):'Aucune sauvegarde pour l\'instant.';
+
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').hidden=false});
+$('#install').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('#install').hidden=true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+$('#backup').addEventListener('click',()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='jongue-sauvegarde-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();S.lastBackup=today();persist();toast('Sauvegarde créée')});
+$('#restore').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.orders))throw 0;S=Object.assign({done:{},orders:[],contacts:[],goal:50000},d);persist();renderAll();toast('Données restaurées')}catch(err){toast('Fichier non reconnu')}e.target.value=''});
+}
+</script>
+</body>
+</html>
